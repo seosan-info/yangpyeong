@@ -214,6 +214,18 @@ def load_data(repo: Path) -> dict:
             for p in arr:
                 if p.get("g") in ("clinic", "pharm") and (p.get("n"), p.get("addr")) not in have:
                     data.setdefault("places", []).append(p)
+    # DATA.bus 가 비어 있고 페이지가 터미널·시외버스 상수를 따로 두는 사이트는
+    # 그 상수를 읽어 버스 자료로 쓴다 — guide/bus 가 실제 수록분과 어긋나지 않게.
+    if not data.get("bus"):
+        bus = {}
+        ti = _extract_object(src, "const TERM_INFO") if "const TERM_INFO =" in src else None
+        if isinstance(ti, dict):
+            bus["TERM_INFO"] = ti
+        tr = _extract_array(src, "TERM_ROUTES")
+        if tr:
+            bus["TERM_ROUTES"] = tr
+        if bus:
+            data["bus"] = bus
     return data
 
 
